@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Merry-Go-Round Picker 🎡</title>
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      margin-top: 50px;
+    }
+
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      margin: 5px;
+      cursor: pointer;
+    }
+
+    #wheel {
+      font-size: 40px;
+      margin: 20px;
+      display: inline-block;
+    }
+
+    .spin {
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    #result {
+      margin-top: 20px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Merry-Go-Round Random Picker 🎡</h1>
+
+<div id="wheel">🎡</div><br>
+
+<button onclick="pick()">Pick Next</button>
+<button onclick="reset()">Reset</button>
+
+<div id="result"></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+<script>
+/* 🔴 REPLACE WITH YOUR FIREBASE CONFIG */
+ const firebaseConfig = {
+    apiKey: "AIzaSyBJIV3NtjaWC8pBUaQ4PYcL7VIikzZOHa8",
+    authDomain: "registrars-merry-go-round.firebaseapp.com",
+    projectId: "registrars-merry-go-round",
+    storageBucket: "registrars-merry-go-round.firebasestorage.app",
+    messagingSenderId: "83554992237",
+    appId: "1:83554992237:web:9aaf9abb3974fd2f427f64"
+  };
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const docRef = db.collection("merry").doc("results");
+
+const members = [
+"ANNE KOSKEI","CAROLINE MUTINDA","CAROLINE NDUKU",
+"COLLINS KIPTOO","ELIJAH OMONDI","EVERLYNE SURONEY",
+"KENNEDY MUTUNGA","ROBI RICHARD","SUDI DORCAS",
+"YVONNE NASIMIYU","KELVIN OPIYO"
+];
+
+function shuffle(array) {
+  return array.sort(() => Math.random() - 0.5);
+}
+
+async function pick() {
+  const wheel = document.getElementById("wheel");
+  wheel.classList.add("spin");
+
+  let doc = await docRef.get();
+
+  let data = doc.exists ? doc.data() : {results: [], remaining: shuffle([...members])};
+
+  if (data.remaining.length === 0) {
+    wheel.classList.remove("spin");
+    document.getElementById("result").innerText = "All members assigned!";
+    return;
+  }
+
+  let member = data.remaining.shift();
+  let number = data.results.length + 1;
+
+  data.results.push(`${member} → Number ${number}`);
+
+  await docRef.set(data);
+
+  setTimeout(() => {
+    wheel.classList.remove("spin");
+    document.getElementById("result").innerText = data.results.join("\n");
+  }, 1500);
+}
+
+async function reset() {
+  await docRef.set({
+    results: [],
+    remaining: shuffle([...members])
+  });
+
+  document.getElementById("result").innerText = "Reset done!";
+}
+</script>
+
+</body>
+</html>
